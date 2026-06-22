@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - name: Lint chart (defaults + both profiles)
+        run: |
+          helm lint charts/vllm-serving
+          helm lint charts/vllm-serving -f examples/values-gpu-prod.yaml
+          helm lint charts/vllm-serving -f examples/values-cpu-dev.yaml
+      - name: Render templates
+        run: |
+          helm template vllm charts/vllm-serving -f examples/values-gpu-prod.yaml > /tmp/prod.yaml
+          helm template vllm charts/vllm-serving -f examples/values-cpu-dev.yaml > /tmp/dev.yaml
+      - name: Validate rendered manifests are parseable
+        run: |
+          python3 -c "import yaml,sys; list(yaml.safe_load_all(open('/tmp/prod.yaml'))); list(yaml.safe_load_all(open('/tmp/dev.yaml'))); print('manifests parse clean')"
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Grafana dashboard JSON
+        run: python3 -c "import json; json.load(open('monitoring/grafana-dashboard.json')); print('dashboard json valid')"

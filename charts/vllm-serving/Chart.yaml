@@ -1,0 +1,19 @@
+apiVersion: v2
+name: vllm-serving
+description: Production vLLM inference on Kubernetes with GPU scheduling and Prometheus/Grafana monitoring
+type: application
+version: 0.1.0
+appVersion: "0.6.3"
+keywords:
+  - vllm
+  - kubernetes
+  - gpu
+  - llm
+  - inference
+  - monitoring
+  - prometheus
+home: https://github.com/theonlypal/LLM-Infrastructure
+sources:
+  - https://github.com/theonlypal/LLM-Infrastructure
+maintainers:
+  - name: Sharthok Rayan Pal

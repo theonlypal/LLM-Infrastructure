@@ -1,0 +1,42 @@
+# Production-ish profile: a 7B model on a single GPU with autoscaling and
+# persistent weight cache. Provide hfToken at install time, do not commit it:
+#   helm install ... -f examples/values-gpu-prod.yaml --set hfToken=$HF_TOKEN
+replicaCount: 2
+
+model:
+  name: "mistralai/Mistral-7B-Instruct-v0.3"
+  maxModelLen: 16384
+  gpuMemoryUtilization: 0.92
+  tensorParallelSize: 1
+
+gpu:
+  count: 1
+
+resources:
+  requests:
+    cpu: "4"
+    memory: 16Gi
+  limits:
+    cpu: "16"
+    memory: 48Gi
+
+cache:
+  persistence:
+    enabled: true
+    size: 100Gi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 65
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack
+  prometheusRule:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack

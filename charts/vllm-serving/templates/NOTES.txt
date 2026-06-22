@@ -1,0 +1,20 @@
+vLLM is being served as release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+Model:    {{ .Values.model.name }}
+GPUs/pod: {{ .Values.gpu.count }}
+Replicas: {{ if .Values.autoscaling.enabled }}{{ .Values.autoscaling.minReplicas }}-{{ .Values.autoscaling.maxReplicas }} (HPA){{ else }}{{ .Values.replicaCount }}{{ end }}
+
+1. Wait for the pod to become ready (first start pulls the weights):
+
+   kubectl rollout status deployment/{{ include "vllm-serving.fullname" . }} -n {{ .Release.Namespace }}
+
+2. Port-forward and call the OpenAI-compatible API:
+
+   kubectl port-forward svc/{{ include "vllm-serving.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+   curl http://localhost:{{ .Values.service.port }}/v1/models
+
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+
+3. Metrics are exposed at /metrics and scraped by a ServiceMonitor. Import the
+   dashboard at monitoring/grafana-dashboard.json into Grafana.
+{{- end }}

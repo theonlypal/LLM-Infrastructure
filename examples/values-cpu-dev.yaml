@@ -1,0 +1,37 @@
+# Local / CI profile: tiny model, no GPU, no persistence. Useful for kind or
+# minikube to validate the wiring without GPU hardware.
+replicaCount: 1
+
+image:
+  repository: vllm/vllm-openai
+  tag: "latest"
+
+model:
+  name: "facebook/opt-125m"
+  maxModelLen: 2048
+  gpuMemoryUtilization: 0.30
+  tensorParallelSize: 1
+
+# No GPU on this profile: request zero and drop the GPU node constraints.
+gpu:
+  count: 0
+  nodeSelector: {}
+  tolerations: []
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 4Gi
+  limits:
+    cpu: "4"
+    memory: 8Gi
+
+cache:
+  persistence:
+    enabled: false
+
+monitoring:
+  serviceMonitor:
+    enabled: false
+  prometheusRule:
+    enabled: false

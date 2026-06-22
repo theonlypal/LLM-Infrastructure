@@ -1,0 +1,90 @@
+# Default values for the vllm-serving chart.
+# A GPU-served vLLM OpenAI-compatible endpoint with monitoring wired in.
+
+# -- Number of replicas (also the floor for the HPA when autoscaling is on)
+replicaCount: 1
+
+image:
+  repository: vllm/vllm-openai
+  # -- Defaults to .Chart.AppVersion when empty
+  tag: ""
+  pullPolicy: IfNotPresent
+
+model:
+  # -- Model id passed to `vllm serve` (HuggingFace repo or local path)
+  name: "meta-llama/Llama-3.2-1B-Instruct"
+  # -- Maximum context length
+  maxModelLen: 8192
+  # -- Fraction of GPU memory vLLM may use
+  gpuMemoryUtilization: 0.90
+  # -- Tensor-parallel size; must be <= gpu.count
+  tensorParallelSize: 1
+  dtype: "auto"
+  # -- Extra raw flags appended to the serve command
+  extraArgs: []
+
+# -- HuggingFace token for gated models. If set, stored in a Secret and mounted.
+hfToken: ""
+
+# -- GPU scheduling. The container always requests `gpu.count` GPUs.
+gpu:
+  count: 1
+  # -- Matched against node labels so pods only land on GPU nodes
+  nodeSelector:
+    nvidia.com/gpu.present: "true"
+  # -- Tolerate the standard dedicated-GPU taint
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+
+resources:
+  requests:
+    cpu: "2"
+    memory: 8Gi
+  limits:
+    cpu: "8"
+    memory: 24Gi
+
+service:
+  type: ClusterIP
+  port: 8000
+
+# -- Model weights cache. PVC keeps weights across restarts; emptyDir re-pulls.
+cache:
+  persistence:
+    enabled: true
+    size: 50Gi
+    storageClass: ""
+  # -- Used when persistence is disabled
+  emptyDirSizeLimit: 50Gi
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  annotations: {}
+
+# -- Horizontal Pod Autoscaler. Scales on GPU duty-cycle when DCGM metrics exist,
+#    falling back to CPU otherwise.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+# -- Prometheus Operator integration. ServiceMonitor scrapes vLLM's /metrics.
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    scrapeTimeout: 10s
+    # -- Extra labels so a release-scoped Prometheus selects this monitor
+    additionalLabels: {}
+  prometheusRule:
+    enabled: true
+    additionalLabels: {}
+
+podAnnotations: {}
+nameOverride: ""
+fullnameOverride: ""
